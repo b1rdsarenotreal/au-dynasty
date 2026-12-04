@@ -6,8 +6,8 @@
 // cards with their teams and games.
 // Route: #/tournament/<sport>/<year>.
 
-import { app, esc, dynasties, logoImg, seasonLabel, schoolLook } from './ui.js?v=20261123152932';
-import { schoolUrl } from './school.js?v=20261123152932';
+import { app, esc, dynasties, logoImg, seasonLabel, schoolLook } from './ui.js?v=20261203192823';
+import { schoolUrl } from './school.js?v=20261203192823';
 
 const enc = encodeURIComponent;
 export const tournamentUrl = (sport, year) => `#/tournament/${enc(sport)}${year != null ? `/${year}` : ''}`;
@@ -166,7 +166,7 @@ export function eventCard(ctx, ev, seedFor, title) {
     <a class="nt-name" href="${schoolUrl(t, ctx.sport.id, ctx.year)}">${esc(t)}</a>
     <span class="nt-score small">${recs[t].w}-${recs[t].l}</span></div>`).join('');
   const gameLine = n => {
-    const g = n.g, ta = sideTeam(ev, byKey, n.a), tb = sideTeam(ev, byKey, n.b);
+    const g = n.g, ta = g?.h ?? sideTeam(ev, byKey, n.a), tb = g?.a ?? sideTeam(ev, byKey, n.b);
     const w = n.w, l = n.w === ta ? tb : ta;
     const ex = extraText(ctx.sport, ctx.reg, g);
     return `<li><span class="muted">${esc(n.lb || n.k)}:</span> ${esc(w)} ${scoreOf(g, w)}, ${esc(l)} ${scoreOf(g, l)}${ex ? ` <span class="muted">(${esc(ex)})</span>` : ''}</li>`;

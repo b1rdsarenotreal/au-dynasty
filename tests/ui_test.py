@@ -179,6 +179,18 @@ with sync_playwright() as p:
     assert plan["conferences"]["Greater South Conference"]["logo"] == "img/conf/gsc.svg"
     assert "In the sports apps" in pg.locator("#app").inner_text()
 
+    # The bracket editor: pool play from a template, a test run, saved to
+    # the library the sport apps read.
+    pg.goto(U + "#/brackets"); pg.wait_for_selector("#bk-new")
+    pg.click("#bk-new"); pg.select_option("#bn-tpl", "pool-semis"); pg.wait_for_timeout(150)
+    pg.fill("#bn-teams", "8"); pg.dispatch_event("#bn-teams", "change"); pg.wait_for_timeout(150)
+    pg.click("#bn-make"); pg.wait_for_selector(".bk-box")
+    pg.click("#bk-test"); pg.wait_for_selector("text=wins the title")
+    pg.click("#bk-save"); pg.wait_for_timeout(400)
+    lib = pg.evaluate("new Promise(res => { const r = indexedDB.open('aau-brackets'); r.onsuccess = () => { const g = r.result.transaction('kv').objectStore('kv').get('library'); g.onsuccess = () => res(g.result); }; })")
+    assert len(lib) == 1 and lib[0]["teams"] == 8 and len(lib[0]["pools"]) == 2, lib
+    assert pg.locator(".bk-lib-item").count() == 1
+    shot(pg, "brackets")
     pg.set_viewport_size({"width": 390, "height": 800})
     for h in ["#/home", "#/calendar", "#/sports", "#/champions", "#/schools", "#/cup", "#/realign", f"#/school/{champ}"]:
         visit(pg, h)

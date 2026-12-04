@@ -49,6 +49,18 @@ changes here aren't ported there, or theirs here, unless the owner asks.
   shows. `js/directory.js` (schools, logos, conferences) is generated from
   AAU Soccer's lists by `node tools/gen_directory.mjs`; regenerate when
   schools are added there.
+- Bracket editor (`js/brackets.js`, `#/brackets`, the owner's ask, Dec.
+  2026): build any conference tournament (byes, single or double
+  elimination with an if-necessary game, pool play to a final or to
+  semifinals, best-of-three finals, or game by game: each game's two
+  sides are a seed, a bye, a winner or loser, a pool place, an overall
+  place; a game can be conditional), with the day of each game, a drawn
+  board, checks and a test run. Brackets are kept in IndexedDB
+  `aau-brackets` (store 'kv', key 'library'), the second thing the hub
+  writes for the apps. The schema, templates and resolver are
+  `js/bracket-core.js`; the apps carry a verbatim copy as
+  `js/custom-bracket.js` (copy it over when it changes). AAU Softball &
+  Baseball reads the library first; other sports when the owner asks.
 - The record book keeps its own database, `aau-dynasty`; on the first visit
   it starts from AAU History's (`aau-history`) if this browser has one.
 

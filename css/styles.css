@@ -1345,3 +1345,42 @@ table.members .dot { color: var(--ink); font-size: 12px; }
 .ra-pickrow { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); cursor: pointer; text-align: left; font: inherit; }
 .ra-pickrow:hover { border-color: var(--optic); }
 @media (max-width: 900px) { .ra-layout { grid-template-columns: 1fr; } .ra-side { position: static; order: -1; } .ra-tray .ra-chips { max-height: 220px; } }
+
+/* The bracket editor (#/brackets, Dec. 2026) */
+.bk-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .bk-layout { grid-template-columns: 1fr; } }
+.bk-lib { display: flex; flex-direction: column; gap: 6px; }
+.bk-lib-item { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); cursor: pointer; color: var(--ink); font: inherit; }
+.bk-lib-item.active { border-color: var(--optic); box-shadow: inset 3px 0 0 var(--optic); }
+.bk-main > .card + .card, .bk-main > .card { margin-bottom: 16px; }
+.bk-name { font: 700 20px var(--display); min-width: 240px; }
+.bk-entry-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-top: 6px; }
+label.check { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.bk-board-wrap { overflow-x: auto; margin: 12px 0 6px; padding-bottom: 6px; }
+.bk-board { position: relative; }
+.bk-head { position: absolute; top: 0; width: 200px; font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-bottom: 2px solid var(--optic); padding-bottom: 3px; }
+.bk-lines { position: absolute; left: 0; top: 0; pointer-events: none; }
+.bk-lines path { fill: none; stroke: var(--muted); stroke-width: 1.4; opacity: .7; }
+.bk-lines path.lose { stroke-dasharray: 4 3; opacity: .55; }
+.bk-box { position: absolute; width: 200px; height: 62px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 4px 8px; cursor: pointer; font-size: 12px; overflow: hidden; }
+.bk-box:hover { border-color: var(--accent); }
+.bk-box.pool { background: var(--panel-2); }
+.bk-box.final { border-color: var(--optic); box-shadow: inset 0 3px 0 var(--optic); }
+.bk-box.skip { opacity: .4; }
+.bk-box.bye { opacity: .55; }
+.bk-code { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; overflow: hidden; }
+.bk-code span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.bk-code i { color: var(--gold); font-style: normal; font-weight: 700; }
+.bk-slot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+.bk-slot .win { font-weight: 700; }
+.bk-slot .lose { color: var(--muted); }
+.bk-pools { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 12px; }
+.bk-pool { border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--panel-2); }
+.bk-pool input[type=text] { width: 100%; box-sizing: border-box; }
+.bk-pool .row input[type=text] { width: auto; flex: 1 1 90px; min-width: 90px; font-weight: 700; }
+.bk-pool-list { margin: 6px 0 0 18px; padding: 0; font-size: 12px; }
+.bk-table td { padding: 3px 4px; vertical-align: top; }
+.bk-table select { max-width: 170px; }
+.bk-cond { display: flex; gap: 4px; flex-wrap: wrap; }
+.bk-table tr.flash td { background: rgba(201, 162, 39, .18); transition: background .3s; }
+

@@ -171,4 +171,19 @@ check('an unstarted season goes to the calendar only', () => {
   assert.equal(JSON.parse(JSON.stringify(h)).dynasties['m-basketball'].upcoming, undefined, 'not saved');
 });
 
+// The bracket editor's templates play to a champion.
+{
+  const C = await import('../js/bracket-core.js');
+  const list = [C.singleElimTemplate({ teams: 6 }), C.singleElimTemplate({ teams: 10, entry: [3, 3, 2, 2, 1, 1, 1, 1, 1, 1], finalSeries: 3 }), C.doubleElimTemplate({ teams: 6 }), C.poolPlayTemplate({ teams: 8, pools: 2, advance: 'semis' }), C.poolPlayTemplate({ teams: 12, pools: 3, advance: 'semis' }), C.poolPlayTemplate({ teams: 6, pools: 2, advance: 'final', finalSeries: 3 })];
+  for (const t of list) {
+    const br = C.finish(t, 'test');
+    assert.deepEqual(C.validate(br).errors, []);
+    for (let i = 0; i < 50; i++) { const r = C.simulate(br); assert.ok(r.champion && !r.stuck.length, JSON.stringify(r.stuck)); }
+  }
+  // A broken bracket says why.
+  const bad = C.finish(C.singleElimTemplate({ teams: 4 }), 'bad');
+  bad.games[0].a = { seed: 1 };
+  assert.ok(C.validate(bad).errors.some(e => /placed twice|never plays/.test(e)));
+  n++;
+}
 console.log(`${n} checks ok in ${Date.now() - t0} ms`);

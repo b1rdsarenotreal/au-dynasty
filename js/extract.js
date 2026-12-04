@@ -93,7 +93,8 @@ const STAGE = { regionals: 'reg', supers: 'sup', mcws: 'fin', mcwsBrackets: 'fin
 // One bracket event (a regional, a finals bracket, a conference tournament)
 // in a compact form: its seeds, champion, site and nodes with their games.
 function compactEvent(season, ev, st, games) {
-  const side = x => (x == null ? null : 'seed' in x ? x.seed : x.w != null ? `w:${x.w}` : x.l != null ? `l:${x.l}` : null);
+  // (A custom bracket's slots can also be a bye or a pool place.)
+  const side = x => (x == null ? null : x.bye ? 'bye' : 'seed' in x ? x.seed : x.w != null ? `w:${x.w}` : x.l != null ? `l:${x.l}` : x.pool ? `p:${x.pool}${x.place}` : x.place ? `q:${x.place}-${x.rank}` : null);
   const site = () => {
     if (ev.venue && typeof ev.venue === 'object') return [ev.venue.stadium, ev.venue.city].filter(Boolean).join(', ');
     const h = ev.host && season.teams[ev.host];

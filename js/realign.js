@@ -6,10 +6,10 @@
 // applies it (or skips it for that sport). The apps mark a plan applied or
 // skipped in their own save (`league.realign[planId]`), which this page reads.
 
-import { ctx, app, modal, $, $$, esc, toast, readableOn, schoolLook, assetUrl } from './ui.js?v=20261123152932';
-import { logoFor } from './logos.js?v=20261123152932';
-import { DIRECTORY_SCHOOLS, DIRECTORY_CONFERENCES } from './directory.js?v=20261123152932';
-import { openApp, appHref } from './live.js?v=20261123152932';
+import { ctx, app, modal, $, $$, esc, toast, readableOn, schoolLook, assetUrl } from './ui.js?v=20261203192823';
+import { logoFor } from './logos.js?v=20261203192823';
+import { DIRECTORY_SCHOOLS, DIRECTORY_CONFERENCES } from './directory.js?v=20261203192823';
+import { openApp, appHref } from './live.js?v=20261203192823';
 
 export const REALIGN_KEY = 'aau-realignment';
 const OUT = '__out__'; // the "Not in the AAU" tray
