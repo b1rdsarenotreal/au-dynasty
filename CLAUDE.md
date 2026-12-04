@@ -59,8 +59,8 @@ changes here aren't ported there, or theirs here, unless the owner asks.
   `aau-brackets` (store 'kv', key 'library'), the second thing the hub
   writes for the apps. The schema, templates and resolver are
   `js/bracket-core.js`; the apps carry a verbatim copy as
-  `js/custom-bracket.js` (copy it over when it changes). AAU Softball &
-  Baseball reads the library first; other sports when the owner asks.
+  `js/custom-bracket.js` (copy it over when it changes). Every sport app
+  reads the library (softball and baseball first; the rest Dec. 2026).
 - The record book keeps its own database, `aau-dynasty`; on the first visit
   it starts from AAU History's (`aau-history`) if this browser has one.
 
