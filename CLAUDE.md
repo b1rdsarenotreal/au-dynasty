@@ -48,7 +48,8 @@ changes here aren't ported there, or theirs here, unless the owner asks.
   marks it `league.realign[planId]` applied or skipped, which the page
   shows. `js/directory.js` (schools, logos, conferences) is generated from
   AAU Soccer's lists by `node tools/gen_directory.mjs`; regenerate when
-  schools are added there.
+  schools are added there (Oklahoma, Oklahoma State and North Texas,
+  the owner's ask, Dec. 2026).
 - Bracket editor (`js/brackets.js`, `#/brackets`, the owner's ask, Dec.
   2026): build any conference tournament (byes, single or double
   elimination with an if-necessary game, pool play to a final or to

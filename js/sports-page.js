@@ -1,11 +1,11 @@
 // The Sports page: every sport's app, where its season stands (read from
 // this browser's saves) and links into it.
 
-import { ctx, app, $$, esc, logoImg, seasonLabel } from './ui.js?v=20261203201338';
-import { APPS, appHref, openApp } from './live.js?v=20261203201338';
-import { SPORTS } from './sports.js?v=20261203201338';
-import { calendarDays, calendarUrl, longDate } from './calendar.js?v=20261203201338';
-import { schoolUrl } from './school.js?v=20261203201338';
+import { ctx, app, $$, esc, logoImg, seasonLabel } from './ui.js?v=20261204232705';
+import { APPS, appHref, openApp } from './live.js?v=20261204232705';
+import { SPORTS } from './sports.js?v=20261204232705';
+import { calendarDays, calendarUrl, longDate } from './calendar.js?v=20261204232705';
+import { schoolUrl } from './school.js?v=20261204232705';
 
 const PHASE = { regular: 'Regular season', conf: 'Conference tournaments', selection: 'Selection', regionals: 'National tournament', supers: 'National tournament', mcws: 'National finals', complete: 'Season complete' };
 const isFinal = g => !!g.final && g.homeR != null && g.awayR != null;
