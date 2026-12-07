@@ -191,6 +191,20 @@ with sync_playwright() as p:
     assert len(lib) == 1 and lib[0]["teams"] == 8 and len(lib[0]["pools"]) == 2, lib
     assert pg.locator(".bk-lib-item").count() == 1
     shot(pg, "brackets")
+    # Series, re-seeding and home fields: single elimination for 8, re-seeded,
+    # the semifinals a best-of-three series at the higher seed's field.
+    pg.click("#bk-new"); pg.select_option("#bn-tpl", "single"); pg.wait_for_timeout(150)
+    pg.check("#bn-reseed"); pg.select_option("[data-rbest='1']", "3"); pg.select_option("[data-rsite='1']", "home")
+    pg.click("#bn-make"); pg.wait_for_selector(".bk-box")
+    assert pg.locator(".bk-box .bk-home").count() == 6, "six semifinal series games at home fields"
+    assert "Best seed left" in pg.locator(".bk-board").inner_text()
+    pg.click("#bk-test"); pg.wait_for_selector("text=wins the title")
+    pg.click("#bk-save"); pg.wait_for_timeout(400)
+    lib = pg.evaluate("new Promise(res => { const r = indexedDB.open('aau-brackets'); r.onsuccess = () => { const g = r.result.transaction('kv').objectStore('kv').get('library'); g.onsuccess = () => res(g.result); }; })")
+    sb = lib[1]
+    assert sum(1 for g in sb["games"] if g.get("series")) == 6 and sum(1 for g in sb["games"] if g.get("site") == "home") == 6, sb["games"]
+    assert any("rs" in (g.get("a") or {}) for g in sb["games"]), "re-seeded semifinals"
+    shot(pg, "brackets-series")
     pg.set_viewport_size({"width": 390, "height": 800})
     for h in ["#/home", "#/calendar", "#/sports", "#/champions", "#/schools", "#/cup", "#/realign", f"#/school/{champ}"]:
         visit(pg, h)

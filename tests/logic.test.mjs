@@ -180,6 +180,23 @@ check('an unstarted season goes to the calendar only', () => {
     assert.deepEqual(C.validate(br).errors, []);
     for (let i = 0; i < 50; i++) { const r = C.simulate(br); assert.ok(r.champion && !r.stuck.length, JSON.stringify(r.stuck)); }
   }
+  // Series, re-seeding and home fields (the owner's ask, Dec. 2026).
+  const rs = C.finish(C.singleElimTemplate({ teams: 8, reseed: true, best: [1, 3, 3], sites: ['home', 'home'] }), 'rs');
+  assert.deepEqual(C.validate(rs).errors, []);
+  assert.ok(rs.games.filter(g => g.series).length === 6 && rs.games.filter(g => g.site === 'home').length === 4 + 6 && rs.final.length === 3, 'semifinal series, a best-of-three final, the first two rounds at home');
+  for (let i = 0; i < 80; i++) {
+    const r = C.simulate(rs), by = Object.fromEntries(r.nodes.map(x => [x.key, x])), seedOf = t => +t.split(' ')[1];
+    assert.ok(r.champion && !r.stuck.length);
+    const qfWinners = r.nodes.filter(x => /^R1-/.test(x.key)).map(x => x.winner).sort((a, b) => seedOf(a) - seedOf(b));
+    const sf1 = by['R2-1-G1'].teams.map(seedOf).sort((a, b) => a - b), sf2 = by['R2-2-G1'].teams.map(seedOf).sort((a, b) => a - b);
+    assert.deepEqual(sf1, [seedOf(qfWinners[0]), seedOf(qfWinners[3])], 're-seeded: best left v worst left');
+    assert.deepEqual(sf2, [seedOf(qfWinners[1]), seedOf(qfWinners[2])]);
+    for (const k of ['SF1', 'SF2']) {
+      const g = r.nodes.filter(x => x.series === k), w = {};
+      g.filter(x => x.winner).forEach(x => (w[x.winner] = (w[x.winner] || 0) + 1));
+      assert.ok(Math.max(...Object.values(w)) === 2 && g.filter(x => x.winner).length === (g[0].winner === g[1].winner ? 2 : 3), 'best of three: game 3 only after a split');
+    }
+  }
   // A broken bracket says why.
   const bad = C.finish(C.singleElimTemplate({ teams: 4 }), 'bad');
   bad.games[0].a = { seed: 1 };

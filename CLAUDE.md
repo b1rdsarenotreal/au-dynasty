@@ -55,8 +55,11 @@ changes here aren't ported there, or theirs here, unless the owner asks.
   elimination with an if-necessary game, pool play to a final or to
   semifinals, best-of-three finals, or game by game: each game's two
   sides are a seed, a bye, a winner or loser, a pool place, an overall
-  place; a game can be conditional), with the day of each game, a drawn
-  board, checks and a test run. Brackets are kept in IndexedDB
+  place, a series' winner or loser, a re-seeded place; a game can be
+  conditional, part of a best-of-three series, at the host site or the higher
+  seed's home field: the owner's ask, Dec. 2026, with each template round's
+  games and site and re-seeding after each round), with the day of each game,
+  a drawn board, checks and a test run. Brackets are kept in IndexedDB
   `aau-brackets` (store 'kv', key 'library'), the second thing the hub
   writes for the apps. The schema, templates and resolver are
   `js/bracket-core.js`; the apps carry a verbatim copy as

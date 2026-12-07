@@ -1,14 +1,15 @@
 // The bracket editor (#/brackets, the owner's ask, Dec. 2026): build any
 // conference tournament format (single elimination with any byes, double
-// elimination, pool play to a final or to semifinals, best-of-three finals,
-// or game by game), see it drawn, test it with made-up results, and save it
+// elimination, pool play to a final or to semifinals, best-of-three series
+// in any round, re-seeding after each round, rounds at home fields or the
+// host site, or game by game), see it drawn, test it with made-up results, and save it
 // to the library the sport apps read (IndexedDB `aau-brackets`, store 'kv',
 // key 'library': the hub writes it, the apps only read it). Each app's
 // conference tournament format menu lists the saved brackets.
 
-import { app, $, $$, esc, toast } from './ui.js?v=20261204232705';
+import { app, $, $$, esc, toast } from './ui.js?v=20261206194956';
 import { DAYS, DAY_NAMES, TEMPLATES, LIBRARY_DB, validate, simulate, refText, condText, ordinal, gameTime, poolStandings, roundRobin,
-  singleElimTemplate, doubleElimTemplate, poolPlayTemplate, finish, newId } from './bracket-core.js?v=20261204232705';
+  singleElimTemplate, doubleElimTemplate, poolPlayTemplate, finish, newId } from './bracket-core.js?v=20261206194956';
 
 // ---------- the library ----------
 function idb() {
@@ -38,7 +39,7 @@ async function writeLibrary() {
 }
 
 // ---------- page state ----------
-const ui = { cur: null, dirty: false, sim: null, tpl: 'single', teams: 8, entry: null, ifNec: true, pools: 2, poolDays: 2, series: false, showNew: false };
+const ui = { cur: null, dirty: false, sim: null, tpl: 'single', teams: 8, entry: null, ifNec: true, pools: 2, poolDays: 2, best: [], sites: [], reseed: false, showNew: false };
 const clone = x => JSON.parse(JSON.stringify(x));
 
 function summary(br) {
@@ -48,13 +49,13 @@ function summary(br) {
 }
 
 function fromTemplate() {
-  const n = Math.max(2, Math.min(32, ui.teams | 0)), fs = ui.series ? 3 : 1;
-  const t = ui.tpl;
-  if (t === 'single') return singleElimTemplate({ teams: n, finalSeries: fs });
-  if (t === 'byes') return singleElimTemplate({ teams: n, entry: (ui.entry || []).slice(0, n).concat(Array(Math.max(0, n - (ui.entry || []).length)).fill(1)), finalSeries: fs });
+  const n = Math.max(2, Math.min(32, ui.teams | 0)), t = ui.tpl;
+  const rounds = { best: ui.best, sites: ui.sites };
+  if (t === 'single') return singleElimTemplate({ teams: n, reseed: ui.reseed, ...rounds });
+  if (t === 'byes') return singleElimTemplate({ teams: n, entry: (ui.entry || []).slice(0, n).concat(Array(Math.max(0, n - (ui.entry || []).length)).fill(1)), reseed: ui.reseed, ...rounds });
   if (t === 'double') return doubleElimTemplate({ teams: n, ifNecessary: ui.ifNec });
-  if (t === 'pool-final') return poolPlayTemplate({ teams: n, pools: ui.pools, advance: 'final', poolDays: ui.poolDays, finalSeries: fs });
-  if (t === 'pool-semis') return poolPlayTemplate({ teams: n, pools: ui.pools, advance: 'semis', poolDays: ui.poolDays, finalSeries: fs });
+  if (t === 'pool-final') return poolPlayTemplate({ teams: n, pools: ui.pools, advance: 'final', poolDays: ui.poolDays, ...rounds });
+  if (t === 'pool-semis') return poolPlayTemplate({ teams: n, pools: ui.pools, advance: 'semis', poolDays: ui.poolDays, ...rounds });
   return { teams: n, pools: [], games: [{ key: 'G1', code: 'G1', label: 'Championship', day: 'Sun', order: 1, a: { seed: 0 }, b: { seed: 1 }, sec: 'F', col: 0 }], final: ['G1'] };
 }
 const TPL_NAME = { single: 'Single elimination', byes: 'Single elimination with byes', double: 'Double elimination', 'pool-final': 'Pool play to a final', 'pool-semis': 'Pool play to semifinals', blank: 'Custom bracket' };
@@ -73,12 +74,15 @@ function drawBoard(br, sim) {
   });
   const W = Math.max(1, days.length) * COL_W, H = HEAD + rows * ROW_H;
   const lines = [];
+  // A series' winner comes from its last game.
+  const seriesLast = k => [...br.games].filter(x => x.series === k).sort((a, b) => gameTime(b) - gameTime(a))[0]?.key;
   for (const g of br.games) for (const r of [g.a, g.b]) {
-    const src = r && (r.w || r.l) && pos[r.w || r.l], to = pos[g.key];
+    const from = r && (r.w || r.l || (r.sw || r.sl ? seriesLast(r.sw || r.sl) : null));
+    const src = from && pos[from], to = pos[g.key];
     if (!src || !to) continue;
     const x1 = src.x + BOX_W, y1 = src.y + BOX_H / 2, x2 = to.x, y2 = to.y + BOX_H / 2;
     const mx = x2 > x1 ? x1 + (x2 - x1) / 2 : x1 + 12;
-    lines.push(`<path class="${r.l ? 'lose' : 'win'}" d="M${x1},${y1} H${mx} V${y2} H${x2}"/>`);
+    lines.push(`<path class="${r.l || r.sl ? 'lose' : 'win'}" d="M${x1},${y1} H${mx} V${y2} H${x2}"/>`);
   }
   const fin = new Set(br.final || []);
   const box = g => {
@@ -89,7 +93,7 @@ function drawBoard(br, sim) {
     };
     const skipped = n?.skip, bye = n && !n.teams && n.winner;
     return `<div class="bk-box ${g.pool ? 'pool' : ''} ${fin.has(g.key) ? 'final' : ''} ${skipped ? 'skip' : ''} ${bye ? 'bye' : ''}" style="left:${p.x}px;top:${p.y}px" data-edit="${esc(g.key)}" title="${esc(condText(br, g))}">
-      <div class="bk-code"><b>${esc(g.code)}</b><span>${esc(g.label || '')}</span>${g.cond ? '<i title="Only sometimes">*</i>' : ''}</div>
+      <div class="bk-code"><b>${esc(g.code)}</b><span>${esc(g.label || '')}</span>${g.site === 'home' ? '<i class="bk-home" title="At the higher seed\'s home field">H</i>' : ''}${g.cond ? '<i title="Only sometimes">*</i>' : ''}</div>
       <div class="bk-slot">${slot('a')}</div><div class="bk-slot">${slot('b')}</div></div>`;
   };
   const heads = days.map((d, i) => `<div class="bk-head" style="left:${i * COL_W}px">${DAY_NAMES[d]}</div>`).join('');
@@ -122,6 +126,11 @@ function refOptions(br, g, cur) {
     opts.push([v({ w: x.key }), `Winner of ${x.code}`]);
     if (!x.pool) opts.push([v({ l: x.key }), `Loser of ${x.code}`]);
   }
+  for (const k of [...new Set(br.games.filter(x => x.series && x.key !== g.key).map(x => x.series))]) { opts.push([v({ sw: k }), `Winner of the ${k} series`]); opts.push([v({ sl: k }), `Loser of the ${k} series`]); }
+  // Re-seeds already in the bracket (from a template), each rank of each group.
+  const groups = new Map(), walk = r => { if (r?.rs) { groups.set(v(r.of), r.of); r.of.forEach(walk); } };
+  br.games.forEach(x => { walk(x.a); walk(x.b); });
+  for (const of of groups.values()) for (let k = 1; k <= of.length; k++) opts.push([v({ rs: k, of }), `${refText(br, { rs: k, of })} (of ${of.length})`]);
   for (const p of br.pools || []) for (let k = 1; k <= p.seeds.length; k++) opts.push([v({ pool: p.key, place: k }), `${p.name} ${ordinal(k)}`]);
   if ((br.pools || []).length > 1) for (let place = 1; place <= 2; place++) for (let rank = 1; rank <= br.pools.length; rank++) opts.push([v({ place, rank }), refText(br, { place, rank })]);
   const curV = cur ? v(cur) : '';
@@ -141,7 +150,7 @@ function condSelect(br, g) {
 function gamesTable(br) {
   const rows = [...br.games].sort((a, b) => gameTime(a) - gameTime(b));
   const fin = new Set(br.final || []);
-  return `<div class="table-wrap"><table class="bk-table"><thead><tr><th>Code</th><th>Name</th><th>Day</th><th class="num" title="Order within the day">#</th><th>Team 1</th><th>Team 2</th><th>Pool</th><th>When</th><th title="Swap home and away from this game">Flip from</th><th title="Can crown the champion">Final</th><th></th></tr></thead><tbody>
+  return `<div class="table-wrap"><table class="bk-table"><thead><tr><th>Code</th><th>Name</th><th>Day</th><th class="num" title="Order within the day">#</th><th>Team 1</th><th>Team 2</th><th>Pool</th><th title="Games with the same series name are one series, best of as many games as it has">Series</th><th title="Host site, or the higher seed's home field">Site</th><th>When</th><th title="Swap home and away from this game">Flip from</th><th title="Can crown the champion">Final</th><th></th></tr></thead><tbody>
     ${rows.map(g => `<tr id="g-${esc(g.key)}">
       <td><input type="text" value="${esc(g.code)}" data-code="${esc(g.key)}" style="width:76px"></td>
       <td><input type="text" value="${esc(g.label || '')}" data-label="${esc(g.key)}" style="width:130px"></td>
@@ -150,6 +159,8 @@ function gamesTable(br) {
       <td><select data-ra="${esc(g.key)}">${refOptions(br, g, g.a)}</select></td>
       <td><select data-rb="${esc(g.key)}">${refOptions(br, g, g.b)}</select></td>
       <td><select data-pool="${esc(g.key)}"><option value="">—</option>${(br.pools || []).map(p => `<option value="${esc(p.key)}" ${g.pool === p.key ? 'selected' : ''}>${esc(p.key)}</option>`).join('')}</select></td>
+      <td><input type="text" value="${esc(g.series || '')}" data-series="${esc(g.key)}" style="width:64px" placeholder="—"></td>
+      <td><select data-site="${esc(g.key)}"><option value="">Host site</option><option value="home" ${g.site === 'home' ? 'selected' : ''}>Home field</option></select></td>
       <td>${condSelect(br, g)}</td>
       <td><select data-flip="${esc(g.key)}"><option value="">—</option>${br.games.filter(x => x.key !== g.key).map(x => `<option value="${esc(x.key)}" ${g.flip === x.key ? 'selected' : ''}>${esc(x.code)}</option>`).join('')}</select></td>
       <td><input type="checkbox" data-final="${esc(g.key)}" ${fin.has(g.key) ? 'checked' : ''}></td>
@@ -164,7 +175,12 @@ function newPanel() {
   if (ui.tpl === 'byes') opt.push(`<div class="bk-entry"><span class="small muted">Round each seed starts in (2 = a bye, 3 = a double bye ...)</span><div class="bk-entry-grid">${ui.entry.map((e, i) => `<label class="field">No. ${i + 1}<select data-entry="${i}">${[1, 2, 3, 4, 5].map(r => `<option value="${r}" ${r === e ? 'selected' : ''}>Round ${r}</option>`).join('')}</select></label>`).join('')}</div></div>`);
   if (ui.tpl === 'double') opt.push(`<label class="check"><input type="checkbox" id="bn-ifnec" ${ui.ifNec ? 'checked' : ''}> "If necessary" game when the elimination-bracket team wins the final</label>`);
   if (ui.tpl.startsWith('pool')) opt.push(`<label class="field">Pools<select id="bn-pools">${[1, 2, 3, 4, 6, 8].filter(k => k <= n / 2).map(k => `<option ${k === ui.pools ? 'selected' : ''}>${k}</option>`).join('')}</select></label><label class="field">Days of pool play<select id="bn-pdays">${[1, 2, 3, 4].map(k => `<option ${k === ui.poolDays ? 'selected' : ''}>${k}</option>`).join('')}</select></label>`);
-  if (['single', 'byes', 'pool-final', 'pool-semis'].includes(ui.tpl)) opt.push(`<label class="check"><input type="checkbox" id="bn-series" ${ui.series ? 'checked' : ''}> Best-of-three final</label>`);
+  if (['single', 'byes'].includes(ui.tpl)) opt.push(`<label class="check" title="After each round the best seed left plays the worst seed left"><input type="checkbox" id="bn-reseed" ${ui.reseed ? 'checked' : ''}> Re-seed after each round</label>`);
+  const names = ['single', 'byes', 'pool-final', 'pool-semis'].includes(ui.tpl) ? fromTemplate().roundNames || [] : [];
+  if (names.length) opt.push(`<div class="bk-rounds"><span class="small muted">Each round: one game or a best-of-three series, at the tournament's host site or the higher seed's home field.</span>
+    <table class="bk-round-table"><thead><tr><th>Round</th><th>Games</th><th>Where</th></tr></thead><tbody>${names.map((nm, r) => `<tr><td>${esc(nm)}</td>
+      <td><select data-rbest="${r}"><option value="1">One game</option><option value="3" ${ui.best[r] === 3 ? 'selected' : ''}>Best of three</option></select></td>
+      <td><select data-rsite="${r}"><option value="host">Host site</option><option value="home" ${ui.sites[r] === 'home' ? 'selected' : ''}>Higher seed's home field</option></select></td></tr>`).join('')}</tbody></table></div>`);
   return `<div class="card bk-new"><h2>New bracket</h2>
     <div class="row"><label class="field">Start from<select id="bn-tpl">${TEMPLATES.map(([k, l]) => `<option value="${k}" ${k === ui.tpl ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
     <label class="field">Teams<input type="number" id="bn-teams" min="2" max="32" value="${n}" style="width:70px"></label>${opt.filter(o => !o.startsWith('<div')).join('')}</div>
@@ -217,7 +233,9 @@ function bind() {
     if ($('#bn-ifnec')) $('#bn-ifnec').onchange = e => { ui.ifNec = e.target.checked; };
     if ($('#bn-pools')) $('#bn-pools').onchange = e => { ui.pools = +e.target.value; };
     if ($('#bn-pdays')) $('#bn-pdays').onchange = e => { ui.poolDays = +e.target.value; };
-    if ($('#bn-series')) $('#bn-series').onchange = e => { ui.series = e.target.checked; };
+    if ($('#bn-reseed')) $('#bn-reseed').onchange = e => { ui.reseed = e.target.checked; };
+    $$('[data-rbest]').forEach(el => (el.onchange = () => { ui.best[+el.dataset.rbest] = +el.value; }));
+    $$('[data-rsite]').forEach(el => (el.onchange = () => { ui.sites[+el.dataset.rsite] = el.value; }));
     $('#bn-cancel').onclick = () => { ui.showNew = false; renderBrackets(); };
     $('#bn-make').onclick = () => {
       if (ui.dirty && !confirm('Leave this bracket without saving?')) return;
@@ -283,6 +301,8 @@ function bind() {
   on('rb', (g, el) => { g.b = JSON.parse(el.value); });
   on('pool', (g, el) => { if (el.value) g.pool = el.value; else delete g.pool; });
   on('flip', (g, el) => { if (el.value) g.flip = el.value; else delete g.flip; });
+  on('series', (g, el) => { const v = el.value.trim(); if (v) g.series = v; else delete g.series; });
+  on('site', (g, el) => { if (el.value === 'home') g.site = 'home'; else delete g.site; });
   on('final', (g, el) => {
     const set = new Set(br.final || []);
     if (el.checked) set.add(g.key); else set.delete(g.key);
