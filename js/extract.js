@@ -6,7 +6,7 @@
 
 // Bump when the summary's shape or meaning changes; the Data page then asks
 // for a fresh upload of older entries.
-export const EXTRACT_VERSION = 4; // 2: games for the schools' schedules; 3: national tournament brackets; 4: conference tournament brackets
+export const EXTRACT_VERSION = 5; // 2: games for the schools' schedules; 3: national tournament brackets; 4: conference tournament brackets; 5: tied final poll ranks
 
 const NATIONAL = new Set(['regional', 'super', 'mcws']);
 const isFinal = g => g && g.final && g.homeR != null && g.awayR != null;
@@ -167,6 +167,9 @@ export function seasonSummary(season, league, sport) {
   const finals = finalsTeams(post);
   const supers = new Set((post.supers || []).flatMap(ev => ev.seeds || []));
   const finalPoll = (season.polls?.final?.ranks || []).map(r => r.team);
+  // Teams next to each other with the same points share a rank (EXTRACT_VERSION 5).
+  const fpRows = season.polls?.final?.ranks || [], finalRank = {};
+  fpRows.forEach((r, i) => { finalRank[r.team] = i && r.pts != null && r.pts > 0 && fpRows[i - 1].pts === r.pts ? finalRank[fpRows[i - 1].team] : i + 1; });
   const complete = season.phase === 'complete' && !!post.champion;
   const teams = {};
   for (const [t, team] of Object.entries(season.teams)) {
@@ -188,7 +191,7 @@ export function seasonSummary(season, league, sport) {
       seed: field[t] ?? undefined,
       natW: nat[t]?.w || 0, natL: nat[t]?.l || 0,
       finish: finish || undefined,
-      rank: finalPoll.includes(t) ? finalPoll.indexOf(t) + 1 : undefined,
+      rank: finalPoll.includes(t) ? finalRank[t] : undefined,
     };
   }
   return {
